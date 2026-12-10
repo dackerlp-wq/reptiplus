@@ -1254,6 +1254,7 @@ export type Database = {
           sku: string | null
           slug: string
           stock_qty: number
+          is_new: boolean
           supplier_stock: boolean
           updated_at: string
           vat_rate: number
@@ -1288,6 +1289,7 @@ export type Database = {
           sku?: string | null
           slug: string
           stock_qty?: number
+          is_new?: boolean
           supplier_stock?: boolean
           updated_at?: string
           vat_rate?: number
@@ -1322,6 +1324,7 @@ export type Database = {
           sku?: string | null
           slug?: string
           stock_qty?: number
+          is_new?: boolean
           supplier_stock?: boolean
           updated_at?: string
           vat_rate?: number

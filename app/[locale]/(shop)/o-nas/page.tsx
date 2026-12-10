@@ -13,7 +13,10 @@ export default async function AboutPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const content = pickI18n(await getContentI18n("content.about"), locale, "");
+  const content = pickI18n(await getContentI18n("content.about"), locale, "").replaceAll(
+    'src="https://duaihkobtgfzprufqjmh.supabase.co/storage/v1/object/public/products/content/90424565-6c77-489c-aef4-9d755293309e.jpg"',
+    'src="/about/jan-dohnal.jpg"',
+  );
 
   return (
     <section className="mx-auto max-w-3xl px-4 py-14">

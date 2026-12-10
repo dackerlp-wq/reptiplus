@@ -22,5 +22,10 @@
       "path": "/api/cron/supplier-feeds",
       "schedule": "0 4 * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "codex/reptiplus-product-updates": false
+    }
+  }
 }

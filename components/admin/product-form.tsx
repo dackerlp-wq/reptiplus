@@ -43,6 +43,7 @@ type ProductRow = {
   width_cm?: number | null;
   height_cm?: number | null;
   stock_qty: number;
+  is_new?: boolean;
   supplier_stock?: boolean;
   low_stock_threshold?: number | null;
   category_id: string | null;
@@ -388,6 +389,10 @@ export function ProductForm({
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="is_featured" defaultChecked={product?.is_featured ?? false} className="size-4 accent-forest" />
               Doporučujeme
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="is_new" defaultChecked={product?.is_new ?? false} className="size-4 accent-forest" />
+              Novinka
             </label>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="supplier_stock" defaultChecked={product?.supplier_stock ?? false} className="mt-0.5 size-4 accent-forest" />

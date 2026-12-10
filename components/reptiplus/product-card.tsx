@@ -82,17 +82,22 @@ export async function ProductCard({
         <div className="absolute right-3 top-3 z-10">
           <WishlistButton productId={product.id} />
         </div>
-        {discount ? (
-          <span className="absolute left-3 top-3 rounded-md bg-error px-2 py-1 text-xs font-semibold text-white">
-            −{discount}%
-          </span>
-        ) : (
-          product.is_featured && (
-            <span className="absolute left-3 top-3 rounded-md bg-gold px-2 py-1 text-xs font-semibold text-white">
+        <div className="absolute inset-x-3 top-3 mr-10 flex flex-wrap gap-1">
+          {product.is_new ? (
+            <span className="rounded-md bg-forest px-2 py-1 text-xs font-semibold text-white">
+              {t("newBadge")}
+            </span>
+          ) : null}
+          {discount ? (
+            <span className="rounded-md bg-error px-2 py-1 text-xs font-semibold text-white">
+              −{discount}%
+            </span>
+          ) : product.is_featured ? (
+            <span className="rounded-md bg-gold px-2 py-1 text-xs font-semibold text-white">
               {t("featured")}
             </span>
-          )
-        )}
+          ) : null}
+        </div>
       </Link>
 
       <div className="flex flex-1 flex-col gap-2 p-4">
