@@ -181,6 +181,7 @@ const LIST_COLS =
 
 export async function getProducts(opts?: {
   featured?: boolean;
+  isNew?: boolean;
 }): Promise<ProductListItem[]> {
   const supabase = await createClient();
   let query = supabase
@@ -189,6 +190,7 @@ export async function getProducts(opts?: {
     .eq("is_published", true)
     .order("created_at", { ascending: false });
   if (opts?.featured) query = query.eq("is_featured", true);
+  if (opts?.isNew) query = query.eq("is_new", true);
   const { data } = await query;
   return normalizeList(data);
 }
@@ -207,7 +209,7 @@ export async function getProductsByIds(ids: string[]): Promise<ProductListItem[]
   return list.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
 }
 
-/** Nejnovější produkty (sekce „Novinky") */
+/** Nejnovější produkty pro záložní výběr do carouselu. */
 export async function getNewProducts(limit = 4): Promise<ProductListItem[]> {
   const supabase = await createClient();
   const { data } = await supabase

@@ -40,9 +40,9 @@ export default async function HomePage({
   setRequestLocale(locale);
   const t = await getTranslations("Home");
 
-  const [featured, latest, sale, contact] = await Promise.all([
+  const [featured, newProducts, sale, contact] = await Promise.all([
     getProducts({ featured: true }),
-    getNewProducts(4),
+    getProducts({ isNew: true }),
     getSaleProducts(4),
     getShopContact(),
   ]);
@@ -80,7 +80,7 @@ export default async function HomePage({
   );
 
   // Carousel — doporučené produkty (fallback na novinky), max 4
-  const carouselSource = (featured.length ? featured : latest).slice(0, 4);
+  const carouselSource = featured.length ? featured.slice(0, 4) : await getNewProducts(4);
   const slides: HeroSlide[] = carouselSource.map((p) => ({
     slug: p.slug,
     name: pickI18n(p.name_i18n, locale, p.name),
@@ -114,13 +114,13 @@ export default async function HomePage({
       )}
 
       {/* Novinky */}
-      {latest.length > 0 && (
+      {newProducts.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-8">
           <div className="mb-8">
             <h2 className="font-display text-3xl font-bold">{t("newTitle")}</h2>
             <p className="mt-2 text-gray-soft">{t("newSubtitle")}</p>
           </div>
-          {productGrid(latest)}
+          {productGrid(newProducts)}
         </section>
       )}
 
