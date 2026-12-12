@@ -307,6 +307,11 @@ export default async function ProductPage({
             </span>
           )}
           <h1 className="mt-2 font-display text-4xl font-bold">{name}</h1>
+          {product.is_new ? (
+            <span className="mt-3 inline-block rounded-md bg-forest px-2 py-1 text-xs font-semibold text-white">
+              {t("newBadge")}
+            </span>
+          ) : null}
 
           {shortDescription && (
             <p className="mt-3 text-lg leading-relaxed text-charcoal/80">

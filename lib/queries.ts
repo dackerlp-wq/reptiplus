@@ -48,6 +48,7 @@ export type ProductListItem = {
   /** Skladem u dodavatele — lze objednat i bez vlastního skladu (dodání do 5 pracovních dnů). */
   supplier_stock: boolean;
   is_featured: boolean;
+  is_new: boolean;
   brand: { name: string; slug: string } | null;
   image: { url: string; alt: string | null } | null; // primární obrázek
   variants: {
@@ -176,7 +177,7 @@ export async function getPriceRange(
 }
 
 const LIST_COLS =
-  "id,slug,name,name_i18n,short_description_i18n,price_czk,price_eur,compare_at_czk,compare_at_eur,stock_qty,supplier_stock,is_featured, brand:brand_id(name,slug), product_image(url,alt,sort_order), product_variant(price_czk,price_eur,stock_qty)";
+  "id,slug,name,name_i18n,short_description_i18n,price_czk,price_eur,compare_at_czk,compare_at_eur,stock_qty,supplier_stock,is_featured,is_new, brand:brand_id(name,slug), product_image(url,alt,sort_order), product_variant(price_czk,price_eur,stock_qty)";
 
 export async function getProducts(opts?: {
   featured?: boolean;
@@ -238,7 +239,7 @@ export async function getProductBySlug(
   const { data } = await supabase
     .from("product")
     .select(
-      "id,slug,name,name_i18n,sku,short_description,short_description_i18n,description,description_i18n,price_czk,price_eur,compare_at_czk,compare_at_eur,stock_qty,supplier_stock,is_featured,category_id,weight_kg,length_cm,width_cm,height_cm, brand:brand_id(name,slug,logo_url,description_i18n), category:category_id(slug,name_i18n), product_attribute(key,value,key_i18n,value_i18n,sort_order), product_image(url,alt,sort_order), product_variant(id,name,name_i18n,sku,price_czk,price_eur,stock_qty,image_url,attributes,sort_order)",
+      "id,slug,name,name_i18n,sku,short_description,short_description_i18n,description,description_i18n,price_czk,price_eur,compare_at_czk,compare_at_eur,stock_qty,supplier_stock,is_featured,is_new,category_id,weight_kg,length_cm,width_cm,height_cm, brand:brand_id(name,slug,logo_url,description_i18n), category:category_id(slug,name_i18n), product_attribute(key,value,key_i18n,value_i18n,sort_order), product_image(url,alt,sort_order), product_variant(id,name,name_i18n,sku,price_czk,price_eur,stock_qty,image_url,attributes,sort_order)",
     )
     .eq("slug", slug)
     .eq("is_published", true)
