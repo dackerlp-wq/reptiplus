@@ -192,11 +192,12 @@
     "free": "Free",
     "placeOrder": "Place order",
     "placing": "Placing…",
-    "terms": "By placing the order you agree to the terms and conditions.",
+    "terms": "I agree to the <terms>terms and conditions</terms> and acknowledge the <privacy>privacy policy</privacy>.",
     "pickupSelect": "Select a pickup point",
     "pickupChange": "Change pickup point",
     "pickupRequired": "Please select a pickup point.",
     "errors": {
+      "TERMS": "Please accept the terms and conditions and acknowledge the privacy policy.",
       "EMAIL": "Please enter a valid email.",
       "ADDRESS": "Please fill in the full shipping address.",
       "BILLING": "Please fill in the full billing address.",
@@ -237,6 +238,8 @@
     "createAccount": "Create an account with this order",
     "accountPassword": "Account password (min. 6 characters)",
     "createAccountHint": "We will create the account for the e-mail above. Orders, addresses and favourites will then be in your account.",
+    "newsletterOptOut": "I do not want to receive the newsletter",
+    "newsletterOptOutHint": "If you leave this unchecked, we may email you offers for similar Reptiplus products. You can unsubscribe in every email.",
     "newsletterOptIn": "Send me news and discounts by e-mail",
     "newsletterOptInHint": "Occasional care tips and offers. Unsubscribe any time via the link in the e-mail.",
     "comgate": {

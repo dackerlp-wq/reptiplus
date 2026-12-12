@@ -102,6 +102,8 @@ export async function createOrderAction(
   const locale = safeLocale(s(fd, "locale"));
   const currency = localeCurrency[locale];
 
+  if (fd.get("checkout_terms") !== "on") return { error: "TERMS" };
+
   // 1) Validace vstupů
   const email = s(fd, "email");
   if (!isEmail(email)) return { error: "EMAIL" };
@@ -282,11 +284,17 @@ export async function createOrderAction(
     line_total: l.lineTotal,
   }));
 
-  // 7) Atomické vytvoření (RPC place_order). Retry při kolizi čísla objednávky.
+  const customerMarketing = ship.country === "CZ";
+  const newsletterAllowed = customerMarketing
+    ? !fd.has("newsletter_opt_out")
+    : fd.get("newsletter") === "on";
+
+  // 7) Atomické vytvoření. Retry při kolizi čísla objednávky.
   let number = "";
   for (let attempt = 0; attempt < 3; attempt++) {
     number = genOrderNumber();
-    const { data, error } = await svc.rpc("place_order", {
+    const { data, error } = await svc.rpc("place_checkout_order", {
+      ecomail_allowed: newsletterAllowed,
       payload: {
         number,
         customer_id: customerId,
@@ -327,8 +335,8 @@ export async function createOrderAction(
       if (created) {
         await logOrderEvent(created.id, "system", "Objednávka vytvořena v pokladně.", { source: "checkout", locale });
         await sendOrderConfirmation(created.id, { notifyShop: true });
-        // Souhlas s novinkami v pokladně: ověřený účet rovnou, host přes potvrzovací e-mail (double opt-in).
-        if (fd.get("newsletter") === "on") {
+        // Výslovné přihlášení mimo ČR: ověřený účet přímo, host přes potvrzovací e-mail.
+        if (!customerMarketing && newsletterAllowed) {
           try {
             if (user?.email && user.email_confirmed_at && user.email.toLowerCase() === email.toLowerCase()) {
               await confirmSubscriptionForEmail(email, locale, user.id);

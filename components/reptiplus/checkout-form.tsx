@@ -187,6 +187,8 @@ export function CheckoutForm({
   const defaultBill = savedAddresses.find((a) => a.type === "billing" && a.is_default) ?? savedAddresses.find((a) => a.type === "billing");
   const [shipSel, setShipSel] = useState<string>(defaultShip?.id ?? "new");
   // Země dodací adresy — určuje cenu dopravy na adresu (u výdejního místa rozhoduje země pobočky).
+  const [newsletterOptOut, setNewsletterOptOut] = useState(false);
+  const [newsletterOptIn, setNewsletterOptIn] = useState(false);
   const [shipCountry, setShipCountry] = useState<string>(defaultShip?.country ?? "CZ");
   const selectShipAddress = (id: string) => {
     setShipSel(id);
@@ -317,10 +319,19 @@ export function CheckoutForm({
             />
           </label>
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" name="newsletter" className="mt-0.5 size-4 accent-forest" />
+            <input
+              type="checkbox"
+              name={shipCountry === "CZ" ? "newsletter_opt_out" : "newsletter"}
+              checked={shipCountry === "CZ" ? newsletterOptOut : newsletterOptIn}
+              onChange={(event) => {
+                const setPreference = shipCountry === "CZ" ? setNewsletterOptOut : setNewsletterOptIn;
+                setPreference(event.target.checked);
+              }}
+              className="mt-0.5 size-4 accent-forest"
+            />
             <span>
-              <span className="text-ink">{t("newsletterOptIn")}</span>
-              <span className="block text-xs text-gray-soft">{t("newsletterOptInHint")}</span>
+              <span className="text-ink">{t(shipCountry === "CZ" ? "newsletterOptOut" : "newsletterOptIn")}</span>
+              <span className="block text-xs text-gray-soft">{t(shipCountry === "CZ" ? "newsletterOptOutHint" : "newsletterOptInHint")}</span>
             </span>
           </label>
           {!loggedIn && (
@@ -586,6 +597,15 @@ export function CheckoutForm({
           <span className="font-mono text-2xl font-bold text-forest">{fmt(total)}</span>
         </div>
 
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="checkout_terms" form="checkout-form" required className="mt-0.5 size-4 accent-forest" />
+          <span>
+            {t.rich("terms", {
+              terms: (text) => <Link href="/obchodni-podminky" target="_blank" rel="noopener" className="underline">{text}</Link>,
+              privacy: (text) => <Link href="/ochrana-osobnich-udaju" target="_blank" rel="noopener" className="underline">{text}</Link>,
+            })}
+          </span>
+        </label>
         <button
           type="submit"
           form="checkout-form"
@@ -603,7 +623,6 @@ export function CheckoutForm({
         {needsPickup && !pickupPoint && (
           <p className="text-center text-xs text-error">{t("pickupRequired")}</p>
         )}
-        <p className="text-center text-xs text-gray-soft">{t("terms")}</p>
       </aside>
     </div>
   );

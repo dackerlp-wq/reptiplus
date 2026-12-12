@@ -101,6 +101,7 @@ async function loadProfile(email: string): Promise<CustomerProfile | null> {
     .from("order")
     .select("number, status, currency, total, created_at, email, order_item(product_id, qty, line_total)")
     .ilike("email", email)
+    .or("checkout_ecomail_allowed.is.null,checkout_ecomail_allowed.eq.true")
     .limit(500);
   const list = (orders ?? []) as OrderLite[];
   if (list.length === 0) return null;
@@ -162,11 +163,11 @@ type UpsertResult = { allowed: boolean; ok: boolean; c: EnabledConfig | null };
  * Přidá / aktualizuje kontakt se všemi štítky a poli spočítanými z našich dat.
  * Vrací, zda kontakt vůbec smí do seznamu (podle souhlasu / přepínače).
  */
-async function upsertContact(email: string, extra: ContactExtra, opts: { resubscribe?: boolean; triggerAutomations?: boolean } = {}): Promise<UpsertResult> {
+async function upsertContact(email: string, extra: ContactExtra, opts: { resubscribe?: boolean; triggerAutomations?: boolean; allowCustomer?: boolean } = {}): Promise<UpsertResult> {
   const c = await getEcomailConfig();
   if (!ecomailEnabled(c)) return { allowed: false, ok: false, c: null };
   const newsletter = extra.assumeNewsletter || (await isNewsletterSubscriber(email));
-  if (!newsletter && !c.syncCustomers) return { allowed: false, ok: false, c };
+  if (!newsletter && !c.syncCustomers && !opts.allowCustomer) return { allowed: false, ok: false, c };
   try {
     const [profile, flags] = await Promise.all([loadProfile(email), loadFlags(email)]);
     const merged = { ...flags, ...extra.assumeFlags };
@@ -245,6 +246,7 @@ type OrderRow = {
   total: number;
   locale: string;
   created_at: string;
+  checkout_ecomail_allowed: boolean | null;
   shipping_address: { full_name?: string; city?: string; postal_code?: string; street?: string; country?: string; phone?: string } | null;
   order_item: { product_id: string | null; name: string; sku: string | null; qty: number; line_total: number; vat_rate: number | null }[] | null;
 };
@@ -253,7 +255,7 @@ async function loadOrder(orderId: string): Promise<OrderRow | null> {
   const svc = createServiceClient();
   const { data } = await svc
     .from("order")
-    .select("id, number, email, status, payment_status, currency, subtotal, shipping, payment_fee, discount, total, locale, created_at, shipping_address, order_item(product_id, name, sku, qty, line_total, vat_rate)")
+    .select("id, number, email, status, payment_status, currency, subtotal, shipping, payment_fee, discount, total, locale, created_at, checkout_ecomail_allowed, shipping_address, order_item(product_id, name, sku, qty, line_total, vat_rate)")
     .eq("id", orderId)
     .maybeSingle();
   return (data as unknown as OrderRow) ?? null;
@@ -303,6 +305,13 @@ async function buildTransaction(o: OrderRow, status: EcomailTransaction["status"
   };
 }
 
+async function canSyncOrder(o: OrderRow): Promise<boolean> {
+  if (o.checkout_ecomail_allowed === false) return false;
+  return o.checkout_ecomail_allowed === null
+    || o.shipping_address?.country === "CZ"
+    || await isNewsletterSubscriber(o.email);
+}
+
 /** Kontakt z objednávky (adresa, jazyk, profil) — jen pokud smí do seznamu. */
 async function upsertOrderContact(o: OrderRow, fields: Fields = {}): Promise<UpsertResult> {
   const a = o.shipping_address ?? {};
@@ -318,7 +327,7 @@ async function upsertOrderContact(o: OrderRow, fields: Fields = {}): Promise<Ups
       source: "reptiplus-objednavka",
       fields: { jazyk: o.locale, ...fields },
     },
-    { resubscribe: false, triggerAutomations: true },
+    { resubscribe: false, triggerAutomations: true, allowCustomer: o.checkout_ecomail_allowed === true },
   );
 }
 
@@ -331,7 +340,7 @@ export async function syncOrderCreated(orderId: string): Promise<void> {
     const c = await getEcomailConfig();
     if (!ecomailEnabled(c)) return;
     const o = await loadOrder(orderId);
-    if (!o) return;
+    if (!o || !(await canSyncOrder(o))) return;
     const r = await upsertOrderContact(o);
     if (r.ok && r.c) {
       await sendEvent(r.c, {
@@ -365,7 +374,7 @@ export async function syncOrderStatus(orderId: string, status: "completed" | "ca
     const c = await getEcomailConfig();
     if (!ecomailEnabled(c) || !c.sendTransactions) return;
     const o = await loadOrder(orderId);
-    if (!o) return;
+    if (!o || !(await canSyncOrder(o))) return;
     const { t, items } = await buildTransaction(o, status, c.shopName);
     try {
       await updateTransaction(c.apiKey, t, items);
@@ -389,7 +398,7 @@ export async function syncOrderStage(orderId: string, stage: string): Promise<vo
     const c = await getEcomailConfig();
     if (!ecomailEnabled(c)) return;
     const o = await loadOrder(orderId);
-    if (!o) return;
+    if (!o || !(await canSyncOrder(o))) return;
     const fields: Fields = { posledni_objednavka_stav: stage };
     if (stage === "delivered") fields.posledni_doruceni = today();
     if (stage === "shipped") fields.posledni_odeslani = today();
@@ -513,7 +522,7 @@ export async function bulkSyncToEcomail(): Promise<BulkSyncResult> {
   try {
     const [{ data: subs }, { data: orders }, { data: inquiries }, { data: alerts }, { data: reviews }, rate] = await Promise.all([
       svc.from("newsletter_subscriber").select("email, locale, source, confirmed_at, unsubscribed_at, customer:customer_id(full_name)").limit(20000),
-      svc.from("order").select("number, status, currency, total, created_at, email, locale, shipping_address, order_item(product_id, qty, line_total)").order("created_at", { ascending: false }).limit(20000),
+      svc.from("order").select("number, status, currency, total, created_at, email, locale, shipping_address, checkout_ecomail_allowed, order_item(product_id, qty, line_total)").order("created_at", { ascending: false }).limit(20000),
       svc.from("ledx_inquiry").select("email, name, phone, locale, status, created_at, model, rada").is("anonymized_at", null).order("created_at", { ascending: false }).limit(20000),
       svc.from("stock_alert").select("email, locale").is("notified_at", null).limit(20000),
       svc.from("review").select("customer:customer_id(email)").limit(20000),
@@ -521,8 +530,20 @@ export async function bulkSyncToEcomail(): Promise<BulkSyncResult> {
     ]);
     const lower = (e: string) => e.trim().toLowerCase();
 
+    // Objednávky přicházejí od nejnovější, předchozí nákup nesmí přebít odmítnutí v pokladně.
+    const checkoutPreferences = new Map<string, boolean>();
+    const allOrders = (orders ?? []) as (OrderLite & Pick<OrderRow, "locale" | "shipping_address" | "checkout_ecomail_allowed">)[];
+    for (const order of allOrders) {
+      const email = lower(order.email);
+      if (order.checkout_ecomail_allowed !== null && !checkoutPreferences.has(email)) {
+        checkoutPreferences.set(email, order.checkout_ecomail_allowed && order.shipping_address?.country === "CZ");
+      }
+    }
+
     // Profily zákazníků z objednávek (jedno načtení kategorií).
-    const orderList = (orders ?? []) as (OrderLite & { locale: string; shipping_address: OrderRow["shipping_address"] })[];
+    const orderList = allOrders.filter((order) =>
+      order.checkout_ecomail_allowed === null || (order.checkout_ecomail_allowed && order.shipping_address?.country === "CZ"),
+    );
     const rootOf = await productRootResolver(orderList.flatMap((o) => (o.order_item ?? []).map((i) => i.product_id)).filter((x): x is string => !!x));
     const ordersByEmail = new Map<string, typeof orderList>();
     for (const o of orderList) {
@@ -614,15 +635,15 @@ export async function bulkSyncToEcomail(): Promise<BulkSyncResult> {
     if (c.syncCustomers) {
       const others = new Map<string, EcomailSubscriber>();
       for (const [k, list] of ordersByEmail) {
-        if (newsletterEmails.has(k) || (profiles.get(k)?.pocet_objednavek ?? 0) === 0) continue;
+        if (newsletterEmails.has(k) || checkoutPreferences.get(k) === false || (profiles.get(k)?.pocet_objednavek ?? 0) === 0) continue;
         others.set(k, contactFor(list[0].email, { source: "reptiplus-objednavka", fields: { jazyk: list[0].locale } }));
       }
       for (const [k, inq] of inquiryByEmail) {
-        if (newsletterEmails.has(k) || others.has(k)) continue;
+        if (newsletterEmails.has(k) || checkoutPreferences.get(k) === false || others.has(k)) continue;
         others.set(k, contactFor(inq.email, { source: "reptiplus-ledx", fields: { jazyk: inq.locale } }));
       }
       for (const [k, locale] of alertEmails) {
-        if (newsletterEmails.has(k) || others.has(k)) continue;
+        if (newsletterEmails.has(k) || checkoutPreferences.get(k) === false || others.has(k)) continue;
         others.set(k, contactFor(k, { source: "reptiplus-hlidani-skladu", fields: { jazyk: locale } }));
       }
       if (others.size > 0) customers = await subscribeBulk(c, [...others.values()], { resubscribe: false });

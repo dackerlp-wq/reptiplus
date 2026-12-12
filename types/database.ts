@@ -947,6 +947,7 @@ export type Database = {
           admin_note: string | null
           billing_address: Json | null
           carrier_shipment_id: string | null
+          checkout_ecomail_allowed: boolean | null
           comgate_ref: string | null
           created_at: string
           currency: string
@@ -986,6 +987,7 @@ export type Database = {
           admin_note?: string | null
           billing_address?: Json | null
           carrier_shipment_id?: string | null
+          checkout_ecomail_allowed?: boolean | null
           comgate_ref?: string | null
           created_at?: string
           currency?: string
@@ -1025,6 +1027,7 @@ export type Database = {
           admin_note?: string | null
           billing_address?: Json | null
           carrier_shipment_id?: string | null
+          checkout_ecomail_allowed?: boolean | null
           comgate_ref?: string | null
           created_at?: string
           currency?: string
@@ -1964,6 +1967,7 @@ export type Database = {
         Args: { p_series: string; p_year: number }
         Returns: number
       }
+      place_checkout_order: { Args: { ecomail_allowed: boolean; payload: Json }; Returns: string }
       place_order: { Args: { payload: Json }; Returns: string }
       stock_ctx: { Args: never; Returns: Json }
       stock_ctx_type: { Args: { ctx: Json }; Returns: string }

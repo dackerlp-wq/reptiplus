@@ -192,11 +192,12 @@
     "free": "Zdarma",
     "placeOrder": "Závazně objednat",
     "placing": "Odesílám…",
-    "terms": "Odesláním objednávky souhlasíte s obchodními podmínkami.",
+    "terms": "Souhlasím s <terms>obchodními podmínkami</terms> a potvrzuji, že jsem se seznámil/a se <privacy>zásadami ochrany osobních údajů</privacy>.",
     "pickupSelect": "Vybrat výdejní místo",
     "pickupChange": "Změnit výdejní místo",
     "pickupRequired": "Vyberte prosím výdejní místo.",
     "errors": {
+      "TERMS": "Potvrďte obchodní podmínky a seznámení se zásadami ochrany osobních údajů.",
       "EMAIL": "Zadejte platný e-mail.",
       "ADDRESS": "Vyplňte prosím celou dodací adresu.",
       "BILLING": "Vyplňte prosím celou fakturační adresu.",
@@ -237,6 +238,8 @@
     "createAccount": "Vytvořit účet s touto objednávkou",
     "accountPassword": "Heslo k účtu (min. 6 znaků)",
     "createAccountHint": "Účet založíme na e-mail výše. Objednávky, adresy a oblíbené pak najdete ve svém účtu.",
+    "newsletterOptOut": "Nesouhlasím se zasíláním newsletteru",
+    "newsletterOptOutHint": "Pokud políčko nezaškrtnete, můžeme vám e-mailem posílat nabídky podobného zboží Reptiplus. Odhlásit se můžete v každém e-mailu.",
     "newsletterOptIn": "Chci dostávat novinky a slevy e-mailem",
     "newsletterOptInHint": "Občas pošleme tipy pro chov a akce. Odhlásit se dá kdykoli odkazem v e-mailu.",
     "comgate": {
